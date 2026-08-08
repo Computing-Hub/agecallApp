@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Pinch-zoom must stay enabled: blocking it fails WCAG 1.4.4 and removes the
+         magnification low-vision users already know how to reach for. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#16A34A" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="AgeCall" />
+    <meta name="description" content="One-tap WhatsApp calling launcher for family & elderly users" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%2316A34A'/><circle cx='50' cy='47' r='25.5' fill='white'/><circle cx='71.5' cy='68.5' r='12.5' fill='white'/><circle cx='71.5' cy='68.5' r='9.8' fill='%2325D366'/></svg>" />
+    <title>AgeCall — One-Tap Family Phone</title>
+  </head>
+  <body class="bg-slate-100 text-slate-900 select-none antialiased min-h-screen">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

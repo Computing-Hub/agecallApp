@@ -1,0 +1,6 @@
+{
+  "name": "AgeCall",
+  "description": "One-tap WhatsApp calling launcher for elderly users with ultra-large photo cards and high-contrast interface.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

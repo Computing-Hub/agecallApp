@@ -1,0 +1,60 @@
+name: Deploy to GitHub Pages
+
+# GitHub Pages *project* sites are served from https://<user>.github.io/<repo>/, so the build
+# needs VITE_BASE=/<repo>/ for asset URLs and the service worker scope to line up. It is
+# derived from the repository name rather than hardcoded, so a rename or a fork needs no edit.
+#
+# Deploying to a domain root instead (Cloudflare Pages, Netlify, a user/organisation Pages
+# site, a custom domain with CNAME) requires no VITE_BASE at all — the default is '/'.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never run two deploys at once; cancel superseded runs rather than queueing them.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

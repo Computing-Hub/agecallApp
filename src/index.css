@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+/*
+ * Bind Tailwind's `dark:` variant to the `.dark` class that App.tsx puts on the root element,
+ * instead of Tailwind v4's default `prefers-color-scheme`. Without this the ~150 `dark:`
+ * utilities in the components tracked the OS theme while the in-app toggle drove separate
+ * `isDark` ternaries — so a device set to dark mode rendered dark text treatments even when
+ * the user had chosen the light theme.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
