@@ -10,6 +10,10 @@ portal handles setup so the person using the device never sees a settings screen
 - **Installable and offline-capable.** Add to Home Screen and it behaves like a native app.
 - **Deployable to any static host** — GitHub Pages, Cloudflare Pages, Netlify.
 
+> This repository also contains **[Circuit Studio](circuit-builder/)**, a separate
+> Fritzing-style virtual microcontroller & sensor lab. It is its own app with its own
+> `package.json`; see [`circuit-builder/README.md`](circuit-builder/README.md).
+
 ## Develop
 
 Requires Node.js 20+.

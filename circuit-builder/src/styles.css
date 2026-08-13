@@ -1,0 +1,444 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* ---------- top bar ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #0f172a;
+  border-bottom: 1px solid #1e293b;
+  flex-wrap: wrap;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.subtitle {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.topbar-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- buttons ---------- */
+
+.btn {
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #e2e8f0;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: #334155;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-run {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #fff;
+}
+
+.btn-run:hover:not(:disabled) {
+  background: #15803d;
+}
+
+.btn-stop {
+  background: #dc2626;
+  border-color: #b91c1c;
+  color: #fff;
+}
+
+.btn-stop:hover {
+  background: #b91c1c;
+}
+
+.btn-danger {
+  background: #7f1d1d;
+  border-color: #991b1b;
+  color: #fecaca;
+  margin-top: 10px;
+}
+
+.btn-danger:hover {
+  background: #991b1b;
+}
+
+.btn-small {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+/* ---------- layout ---------- */
+
+.main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+/* ---------- palette ---------- */
+
+.palette {
+  width: 216px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  background: #1e293b;
+  padding: 12px;
+  border-right: 1px solid #334155;
+}
+
+.palette h2 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  margin: 14px 0 6px;
+}
+
+.palette section:first-child h2 {
+  margin-top: 0;
+}
+
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #e2e8f0;
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.palette-item:hover {
+  background: #334155;
+  border-color: #475569;
+}
+
+.palette-icon {
+  font-size: 15px;
+}
+
+.palette-hint {
+  margin-top: 18px;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+kbd {
+  background: #334155;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 11px;
+  border: 1px solid #475569;
+}
+
+/* ---------- canvas ---------- */
+
+.canvas-wrap {
+  flex: 1;
+  overflow: auto;
+  background: #f8fafc;
+}
+
+.canvas {
+  display: block;
+  touch-action: none;
+}
+
+.part {
+  cursor: grab;
+}
+
+.part:active {
+  cursor: grabbing;
+}
+
+.selection-box {
+  fill: none;
+  stroke: #3b82f6;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.pin {
+  fill: #fbbf24;
+  stroke: #92400e;
+  stroke-width: 1.2;
+  cursor: crosshair;
+  transition: r 0.1s ease;
+}
+
+.pin:hover {
+  r: 7px;
+  fill: #fde68a;
+}
+
+.pin-pending {
+  fill: none;
+  stroke: #3b82f6;
+  stroke-width: 2;
+  animation: pin-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes pin-pulse {
+  0%,
+  100% {
+    stroke-opacity: 1;
+  }
+  50% {
+    stroke-opacity: 0.25;
+  }
+}
+
+.wire {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.wire-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  cursor: pointer;
+}
+
+.wire-selected {
+  stroke-width: 5;
+  filter: drop-shadow(0 0 3px #3b82f6);
+}
+
+.wire-pending {
+  stroke-dasharray: 7 5;
+  pointer-events: none;
+}
+
+.button-cap,
+.pir-dome {
+  cursor: pointer;
+}
+
+.buzz-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: buzz 0.8s ease-out infinite;
+}
+
+.buzz-ring-late {
+  animation-delay: 0.4s;
+}
+
+@keyframes buzz {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+/* ---------- side panel ---------- */
+
+.side {
+  width: 400px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1e293b;
+  border-left: 1px solid #334155;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.inspector {
+  padding: 14px;
+  border-bottom: 1px solid #334155;
+}
+
+.inspector h2,
+.code-header h2,
+.console-header h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.muted {
+  color: #94a3b8;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.field-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.field input[type='range'] {
+  width: 100%;
+  accent-color: #3b82f6;
+}
+
+.field select,
+.code-header select {
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+.swatch-row {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.swatch-active {
+  border-color: #f8fafc;
+  box-shadow: 0 0 0 2px #3b82f6;
+}
+
+/* ---------- code panel ---------- */
+
+.code-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+  gap: 8px;
+}
+
+.code-header,
+.console-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.console-header {
+  margin-top: 4px;
+}
+
+.console-header .btn-small {
+  margin-left: auto;
+}
+
+.pill {
+  font-size: 11px;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.pill-live {
+  background: #713f12;
+  color: #fde68a;
+}
+
+.code-editor {
+  flex: 1;
+  min-height: 220px;
+  resize: vertical;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 10px;
+  font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  tab-size: 2;
+}
+
+.code-editor:focus {
+  outline: 2px solid #3b82f6;
+}
+
+.code-empty {
+  padding: 20px 0;
+}
+
+.console {
+  min-height: 90px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 0;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 10px;
+  font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.console-error {
+  color: #fca5a5;
+}
