@@ -68,7 +68,7 @@ function describedBy({ name, hint, error }: BaseProps) {
 }
 
 export function TextField(
-  props: BaseProps & { type?: 'text' | 'email' | 'tel' | 'number'; placeholder?: string },
+  props: BaseProps & { type?: 'text' | 'email' | 'tel' | 'number' | 'password'; placeholder?: string },
 ) {
   const { type = 'text', placeholder, ...base } = props
   return (

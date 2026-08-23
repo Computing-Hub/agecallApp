@@ -22,7 +22,10 @@ export type SessionClaims = {
   name: string
 }
 
-const secret = new TextEncoder().encode(env.authSecret)
+/** Read per call, so the production secret check happens on use, not on import. */
+function secretKey(): Uint8Array {
+  return new TextEncoder().encode(env.authSecret)
+}
 
 export async function createSession(claims: SessionClaims): Promise<void> {
   const token = await new SignJWT({ role: claims.role, name: claims.name })
@@ -30,7 +33,7 @@ export async function createSession(claims: SessionClaims): Promise<void> {
     .setSubject(claims.sub)
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE_SECONDS}s`)
-    .sign(secret)
+    .sign(secretKey())
 
   const store = await cookies()
   store.set(COOKIE_NAME, token, {
@@ -48,7 +51,7 @@ export async function readSession(): Promise<SessionClaims | null> {
   if (!token) return null
 
   try {
-    const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] })
+    const { payload } = await jwtVerify(token, secretKey(), { algorithms: ['HS256'] })
     const role = payload.role
     const name = payload.name
     if (

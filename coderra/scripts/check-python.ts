@@ -10,20 +10,31 @@
  * Run with: npm run check:python
  */
 import { interpret } from '../src/lib/runtime/python/interpreter'
+import { SEED_ACTIVITIES } from '../src/lib/content/lessons'
 
 type OutputCase = { source: string; expected: string; why: string }
 type ErrorCase = { source: string; kind: string; line: number | null; why: string }
 
+function activityCode(id: string): string {
+  const activity = SEED_ACTIVITIES.find((item) => item.id === id)
+  if (!activity?.starterCode) throw new Error(`No starter code for activity ${id}`)
+  return activity.starterCode
+}
+
+/**
+ * The first cases run the lesson's own starter code rather than a copy of it, so
+ * editing the lesson content and breaking it cannot pass silently here.
+ */
 const OUTPUT_CASES: OutputCase[] = [
   {
-    why: 'the Watch activity, verbatim',
-    source: `temperature = 28\nif temperature > 25:\n    print("It's warm today!")\nelse:\n    print("It's quite cool.")`,
+    why: 'the Watch activity runs its own starter code',
+    source: activityCode('activity-decisions-1'),
     expected: "It's warm today!",
   },
   {
-    why: 'the Modify activity: the other branch',
-    source: `temperature = 12\nif temperature > 25:\n    print("warm")\nelse:\n    print("cool")`,
-    expected: 'cool',
+    why: 'the Modify activity, set to the cool branch as the instructions ask',
+    source: activityCode('activity-decisions-3').replace('temperature = 28', 'temperature = 12'),
+    expected: "It's quite cool.",
   },
   { why: 'true division always gives a float', source: 'print(6 / 2)', expected: '3.0' },
   { why: 'floor division stays an int', source: 'print(7 // 2)', expected: '3' },
@@ -81,10 +92,12 @@ const OUTPUT_CASES: OutputCase[] = [
 
 const ERROR_CASES: ErrorCase[] = [
   {
-    why: 'the Debug activity: missing colon, reported on the line it is missing from',
-    source: `temperature = 30\nif temperature > 25\n    print("It's warm today!")\nelse:\n    print("It's quite cool.")`,
+    // The line number matters as much as the error: the Debug activity's whole
+    // instruction is "the message tells you the line number, go and look at it".
+    why: "the Debug activity's deliberate missing colon, reported on its own line",
+    source: activityCode('activity-decisions-4'),
     kind: 'SyntaxError',
-    line: 2,
+    line: 3,
   },
   { why: 'undefined name', source: 'print(nope)', kind: 'NameError', line: 1 },
   { why: 'divide by zero', source: 'print(1 / 0)', kind: 'ZeroDivisionError', line: 1 },
