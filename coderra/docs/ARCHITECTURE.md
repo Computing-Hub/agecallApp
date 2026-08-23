@@ -68,13 +68,16 @@ developer — with `npm install && npm run dev` and **no database to provision**
 | `MemoryRepository` | default; seeded demo dataset, in-process | **built (Phase 1)** |
 | `PrismaRepository` | when `DATABASE_URL` is set | schema authored, adapter is Phase 2 |
 
-`lib/data/index.ts` picks the adapter once, at module load, from the environment. Because
-every service depends on the `Repository` interface and not on either implementation,
-swapping in PostgreSQL later is a config change, not a rewrite.
+`lib/data/index.ts` picks the adapter on first use, behind a proxy, rather than at import
+time — a production build must not require a database, but a running server must not
+silently get the wrong store either. Because every service depends on the `Repository`
+interface and not on either implementation, swapping in PostgreSQL later is a config
+change, not a rewrite.
 
 The memory adapter is explicitly a **prototype store**: it resets on server restart, and it
-is refused in production (`NODE_ENV=production` without `DATABASE_URL` throws at boot)
-so nobody accidentally ships children's data to a store that forgets it.
+is refused in production (`NODE_ENV=production` without `DATABASE_URL` throws on the first
+request) so nobody accidentally ships children's data to a store that forgets it. The same
+lazy pattern applies to `AUTH_SECRET`, for the same reason.
 
 ### 2.3 Rendering strategy
 
@@ -333,3 +336,35 @@ source, and the last runtime error, and returns a **question or a hint**, escala
 after repeated attempts — never the completed line. An `LlmCoach` can be added later behind
 the same interface with a system prompt that enforces the same escalation ladder. No paid
 AI API is called in Phase 1.
+
+
+---
+
+## 10. What was built, against this plan
+
+Every Phase 1 item in §8 is implemented and verified in a browser. Points where the build
+taught us something the plan did not anticipate:
+
+- **Lazy environment and adapter resolution.** Both guards originally ran at module load,
+  which meant `next build` demanded production secrets. They now resolve on first use:
+  the build needs nothing, and a misconfigured server still fails on its first request.
+- **scrypt needed an explicit `maxmem`.** At N=2^15, r=8 it wants exactly Node's default
+  32MB limit and fails. Stated explicitly rather than quietly lowering the cost factor.
+- **The dashboard could pick an empty lesson.** A lesson that exists in the plan but has no
+  activities authored yet showed "step 0 of 0" and led to a dead end. Lesson selection now
+  skips lessons without content and flags them so the dashboard does not link to them.
+- **The code editor was a keyboard trap.** Tab has to indent in a Python editor, but a Tab
+  that never moves focus fails WCAG 2.1.2. Escape now arms an escape hatch that the next
+  Tab uses, and the hint line under the editor says so as it changes.
+- **A custom `wide` breakpoint (1340px) was needed.** Six plain-language navigation links do
+  not fit beside the logo and the booking button at Tailwind's `xl` (1280px). Plain-language
+  navigation was the requirement, so the breakpoint moved rather than the wording.
+- **Validation messages leaked validator internals** when the client-side `required`
+  attributes were stripped and an empty form posted. Every schema now normalises a missing
+  field before validating.
+
+Verification performed: TypeScript strict with zero errors; 26 interpreter checks; a
+production build; axe-core across all 20 pages including signed-in ones with zero WCAG
+2.0/2.1/2.2 A and AA violations; horizontal-overflow checks at 320, 375, 768, 1280, 1320,
+1366 and 1440px; and a full browser walk of every route, all four roles, cross-role access,
+and every form.

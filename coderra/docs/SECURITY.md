@@ -46,6 +46,18 @@ that could happen to a child here, and have we removed the mechanism entirely?"
 - **Storage safety valve** — the in-memory repository refuses to start in production
   without `DATABASE_URL`.
 
+## Verified in a browser
+
+Not asserted from reading the code — driven with Playwright against a running server:
+
+- All four protected routes redirect to `/login` when signed out.
+- Each of the four roles lands on its own area and is bounced off the other three.
+- A wrong password returns one generic message and never says which half was wrong.
+- A tutor's admin page never fetches enquiries or the audit log.
+- Stripping the client-side `required` attributes and posting an empty booking is rejected
+  server-side with plain-language messages.
+- axe-core reports zero WCAG 2.0/2.1/2.2 A and AA violations across all 20 pages.
+
 ## Known limitations (honest list)
 
 - The in-memory repository is a prototype store: it resets on restart, and there is no
@@ -56,6 +68,8 @@ that could happen to a child here, and have we removed the mechanism entirely?"
   both say so. Do not deploy the seed to production — it is refused there anyway.
 - The Prisma adapter is not written yet, so "the schema is the production target" is a
   design commitment, not running code.
+- The CSP allows `'unsafe-inline'` for scripts and styles. A nonce-based policy is a Phase 2
+  change; `'unsafe-eval'` is already development-only.
 
 ## Safeguarding decisions baked into the product
 

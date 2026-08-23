@@ -36,6 +36,11 @@
     "Liberation Mono", monospace;
 
   --radius-card: 0.875rem;
+
+  /* The full navigation needs more room than Tailwind's xl (1280px) gives it: six
+     plain-language links do not fit beside the logo and the booking button until
+     about 1320px. Below this the header switches to the menu button. */
+  --breakpoint-wide: 1340px;
 }
 
 /* ---------------------------------------------------------------------------

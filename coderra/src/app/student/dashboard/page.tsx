@@ -197,13 +197,22 @@ export default async function StudentDashboardPage() {
                 <Card
                   as="li"
                   key={achievement.id}
-                  className={has ? 'border-2 border-brand' : 'opacity-70'}
+                  /* Not-yet-earned is shown with a dashed border and a label rather
+                     than reduced opacity — dimming text fails contrast, and the one
+                     person who must be able to read this is the student. */
+                  className={
+                    has
+                      ? 'border-2 border-brand'
+                      : 'border-2 border-dashed border-line-strong bg-surface-subtle'
+                  }
                 >
                   <div className="flex items-start gap-3">
                     <span
                       aria-hidden="true"
                       className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg ${
-                        has ? 'bg-brand text-white' : 'bg-surface-sunken text-ink-muted'
+                        has
+                          ? 'bg-brand text-white'
+                          : 'border-2 border-line-strong bg-surface text-ink-soft'
                       }`}
                     >
                       {has ? '✓' : '·'}
@@ -213,7 +222,9 @@ export default async function StudentDashboardPage() {
                       <p className="mt-0.5 text-sm text-ink-soft">
                         {achievement.description}
                       </p>
-                      <p className="sr-only">{has ? 'Earned' : 'Not earned yet'}</p>
+                      <p className="mt-1.5 text-sm font-semibold text-ink-muted">
+                        {has ? 'Done' : 'Not yet — there is no hurry'}
+                      </p>
                     </div>
                   </div>
                 </Card>

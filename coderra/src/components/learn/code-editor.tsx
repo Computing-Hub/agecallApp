@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
 /**
  * A deliberately plain code editor: a <textarea> with line numbers beside it.
@@ -23,21 +23,47 @@ export function CodeEditor({
   label: string
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  /**
+   * Tab has to insert spaces — Python needs indentation — but a Tab that never moves
+   * focus is a keyboard trap, which fails WCAG 2.1.2 and strands anyone not using a
+   * mouse. Pressing Escape first arms an escape hatch: the very next Tab moves focus
+   * out instead of indenting. Any other key disarms it again.
+   */
+  const escapeArmedRef = useRef(false)
+  const [escapeArmed, setEscapeArmed] = useState(false)
   const lines = value.split('\n')
 
+  function arm(next: boolean) {
+    escapeArmedRef.current = next
+    setEscapeArmed(next)
+  }
+
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key !== 'Tab') return
-    // Escape hatch: Escape then Tab moves focus onward, so the editor is not a
-    // keyboard trap. Announced in the hint text below the editor.
-    event.preventDefault()
-    const target = event.currentTarget
-    const { selectionStart, selectionEnd } = target
-    const next = `${value.slice(0, selectionStart)}    ${value.slice(selectionEnd)}`
-    onChange(next)
-    requestAnimationFrame(() => {
-      target.selectionStart = selectionStart + 4
-      target.selectionEnd = selectionStart + 4
-    })
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      arm(true)
+      return
+    }
+
+    if (event.key === 'Tab') {
+      // Armed, or holding Shift to go backwards: let the browser move focus.
+      if (escapeArmedRef.current || event.shiftKey) {
+        arm(false)
+        return
+      }
+      event.preventDefault()
+      const target = event.currentTarget
+      const { selectionStart, selectionEnd } = target
+      const next = `${value.slice(0, selectionStart)}    ${value.slice(selectionEnd)}`
+      onChange(next)
+      requestAnimationFrame(() => {
+        target.selectionStart = selectionStart + 4
+        target.selectionEnd = selectionStart + 4
+      })
+      return
+    }
+
+    if (escapeArmedRef.current) arm(false)
   }
 
   return (
@@ -73,6 +99,7 @@ export function CodeEditor({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
+          onBlur={() => arm(false)}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
@@ -84,10 +111,12 @@ export function CodeEditor({
 
       <p
         id="code-editor-hint"
+        aria-live="polite"
         className="border-t border-line bg-surface px-4 py-2 text-sm text-ink-muted"
       >
-        Tab adds four spaces. To move on to the buttons with the keyboard, press Escape
-        and then Tab.
+        {escapeArmed
+          ? 'Press Tab now to move on to the buttons.'
+          : 'Tab adds four spaces. To move on to the buttons with the keyboard, press Escape and then Tab.'}
       </p>
     </div>
   )
