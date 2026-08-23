@@ -25,10 +25,19 @@ function selectRepository(): Repository {
     )
   }
 
-  if (env.isProduction) {
+  if (env.isProduction && !env.allowMemoryStoreInProduction) {
     throw new Error(
       'Refusing to serve: no DATABASE_URL. The in-memory store is a development ' +
-        'prototype and must never hold real families\u2019 data.',
+        'prototype and must never hold real families\u2019 data. If you are demoing a ' +
+        'production build and understand that everything will be lost on restart, set ' +
+        'ALLOW_MEMORY_STORE_IN_PRODUCTION=true.',
+    )
+  }
+
+  if (env.isProduction) {
+    console.warn(
+      '[coderra] Running a production build on the in-memory prototype store. ' +
+        'All data will be lost when this process restarts. Never do this with real families.',
     )
   }
 

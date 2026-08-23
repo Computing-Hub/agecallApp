@@ -24,13 +24,21 @@ npm install
 npm run dev          # http://localhost:3001
 ```
 
-No database and no environment variables are needed to run the MVP. It boots on a seeded
-in-memory store, which resets whenever the server restarts and **refuses to run in
-production** — see [Data storage](#data-storage) below.
+No database and no environment variables are needed to run the MVP in development. It boots
+on a seeded in-memory store, which resets whenever the server restarts and **refuses to run
+in production** — see [Data storage](#data-storage) below.
+
+To demo the *production build* on that same store, opt in explicitly:
+
+```bash
+npm run build
+AUTH_SECRET=$(openssl rand -base64 32) \
+  ALLOW_MEMORY_STORE_IN_PRODUCTION=true npm run start
+```
 
 ```bash
 npm run build        # production build
-npm run start        # serve the production build
+npm run start        # serve the production build (see the note below)
 npm run lint         # tsc --noEmit, strict
 npm run check:python # checks for the teaching Python interpreter
 ```
@@ -224,6 +232,7 @@ nothing sensitive is `NEXT_PUBLIC_`.
 | `AUTH_SECRET` | dev-only fallback | **Required in production** — the app throws without it |
 | `DATABASE_URL` | unset | Selects the Prisma adapter (Phase 2) |
 | `PAYMENT_PROVIDER` | `manual` | `manual` or `stripe`. Jersey availability is configuration, not a hardcoded vendor |
+| `ALLOW_MEMORY_STORE_IN_PRODUCTION` | unset | Deliberate opt-in to demo a production build on the prototype store |
 | `MAILER` | `console` | Logs instead of sending |
 | `CODE_COACH` | `heuristic` | No paid AI API in the MVP |
 

@@ -49,4 +49,16 @@ export const env = {
   get enquiryToEmail(): string {
     return process.env.ENQUIRY_TO_EMAIL ?? 'hello@coderra.je'
   },
+
+  /**
+   * An explicit, deliberately unwieldy opt-in that lets a production build run on the
+   * in-memory prototype store — for demoing the built app, and nothing else.
+   *
+   * The guard it relaxes exists to prevent an *accident*. Nobody sets a variable with
+   * this name by mistake, so an informed override is a better answer than making the
+   * production build impossible to run at all.
+   */
+  get allowMemoryStoreInProduction(): boolean {
+    return process.env.ALLOW_MEMORY_STORE_IN_PRODUCTION === 'true'
+  },
 }
