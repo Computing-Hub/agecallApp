@@ -6,48 +6,54 @@ import { z } from 'zod'
  * read by a worried parent rather than a developer.
  */
 
-const requiredText = (label: string, max = 500) =>
-  z
-    .string()
-    .trim()
-    .min(1, `Please enter ${label}.`)
-    .max(max, 'That is longer than we can store — please shorten it.')
+/**
+ * `FormData.get` returns null for a field that was never submitted — an unchecked
+ * radio group, or a form posted without JavaScript. Every schema below normalises
+ * that to an empty string first, so the parent sees "Please choose a session" rather
+ * than a validator's internal complaint about receiving null.
+ */
+const asText = (value: unknown): string =>
+  typeof value === 'string' ? value.trim() : ''
+
+const requiredText = (message: string, max = 500) =>
+  z.preprocess(
+    asText,
+    z
+      .string()
+      .min(1, message)
+      .max(max, 'That is longer than we can store — please shorten it.'),
+  )
 
 const optionalText = (max = 1000) =>
-  z
-    .string()
-    .trim()
-    .max(max, 'That is longer than we can store — please shorten it.')
-    .optional()
-    .transform((value) => (value && value.length > 0 ? value : null))
+  z.preprocess(
+    asText,
+    z
+      .string()
+      .max(max, 'That is longer than we can store — please shorten it.')
+      .transform((value) => (value.length > 0 ? value : null)),
+  )
 
 const optionalWholeNumber = () =>
-  z
-    .string()
-    .trim()
-    .optional()
-    .transform((value) => {
-      if (!value) return null
-      const parsed = Number(value)
-      return Number.isFinite(parsed) ? Math.trunc(parsed) : null
-    })
+  z.preprocess(asText, z.string()).transform((value) => {
+    if (!value) return null
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? Math.trunc(parsed) : null
+  })
+
+const emailField = (missing: string) =>
+  z.preprocess(
+    asText,
+    z.string().min(1, missing).email('That does not look like an email address.'),
+  )
 
 export const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Please enter your email address.')
-    .email('That does not look like an email address.'),
-  password: z.string().min(1, 'Please enter your password.'),
+  email: emailField('Please enter your email address.'),
+  password: z.preprocess(asText, z.string().min(1, 'Please enter your password.')),
 })
 
 export const enquirySchema = z.object({
-  parentName: requiredText('your name', 120),
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Please enter an email address so we can reply.')
-    .email('That does not look like an email address.'),
+  parentName: requiredText('Please enter your name.', 120),
+  email: emailField('Please enter an email address so we can reply.'),
   phone: optionalText(40),
   studentAge: optionalWholeNumber().refine(
     (value) => value === null || (value >= 4 && value <= 25),
@@ -55,19 +61,15 @@ export const enquirySchema = z.object({
   ),
   yearGroup: optionalText(40),
   programme: optionalText(40),
-  message: requiredText('a message', 2000),
+  message: requiredText('Please write a message.', 2000),
 })
 
 export const bookingSchema = z.object({
-  sessionId: requiredText('a session', 60),
-  parentName: requiredText('your name', 120),
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Please enter an email address so we can confirm the booking.')
-    .email('That does not look like an email address.'),
+  sessionId: requiredText('Please choose a session from the list above.', 60),
+  parentName: requiredText('Please enter your name.', 120),
+  email: emailField('Please enter an email address so we can confirm the booking.'),
   phone: optionalText(40),
-  studentFirstName: requiredText("your child's first name", 60),
+  studentFirstName: requiredText("Please enter your child's first name.", 60),
   studentYearGroup: optionalText(40),
   notes: optionalText(1000),
   // Consent is a deliberate, explicit act — never a pre-ticked box.
@@ -84,7 +86,7 @@ export const bookingSchema = z.object({
  * every question is about teaching. That is the design, not an oversight.
  */
 export const onboardingSchema = z.object({
-  studentFirstName: requiredText("your child's first name", 60),
+  studentFirstName: requiredText("Please enter your child's first name.", 60),
   yearGroup: optionalText(40),
   approxAge: optionalWholeNumber(),
   priorExperience: optionalText(1000),
@@ -104,8 +106,11 @@ export const onboardingSchema = z.object({
 })
 
 export const progressSchema = z.object({
-  activityId: requiredText('an activity', 80),
-  code: z.string().max(20_000, 'That program is too long to save.'),
+  activityId: requiredText('An activity is required.', 80),
+  code: z.preprocess(
+    (value) => (typeof value === 'string' ? value : ''),
+    z.string().max(20_000, 'That program is too long to save.'),
+  ),
   completed: z.enum(['yes', 'no']),
 })
 

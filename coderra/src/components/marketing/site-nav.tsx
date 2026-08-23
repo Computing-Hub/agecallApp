@@ -79,13 +79,13 @@ export function SiteNav() {
           </div>
           <Link
             href="/login"
-            className="hidden min-h-11 items-center rounded-xl px-3 py-2 text-[15px] font-semibold text-ink-soft hover:bg-surface-subtle md:inline-flex"
+            className="hidden min-h-11 items-center whitespace-nowrap rounded-xl px-3 py-2 text-[15px] font-semibold text-ink-soft hover:bg-surface-subtle md:inline-flex"
           >
             Sign in
           </Link>
           <Link
             href="/book"
-            className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 py-2 text-[15px] font-semibold text-white hover:bg-brand-strong"
+            className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-brand px-4 py-2 text-[15px] font-semibold text-white hover:bg-brand-strong"
           >
             Book a session
           </Link>
