@@ -1,0 +1,446 @@
+// Coderra Neurodiverse Computing — production data model.
+//
+// Design rules for this file:
+//   1. Collect the minimum. There is no diagnosis, medical or EHCP field anywhere, by
+//      choice. We store what a tutor needs to plan a good lesson and nothing more.
+//   2. A student cannot exist without a guardian (see Guardianship).
+//   3. Sensitive teaching preferences live in their own table so access can be narrowed
+//      and so they can be deleted independently of the student record.
+//   4. Progress is personal. There is no score, rank or leaderboard model here.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Identity & roles
+// ---------------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  TUTOR
+  PARENT
+  STUDENT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         Role
+  displayName  String
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  parentProfile  ParentProfile?
+  studentProfile StudentProfile?
+  tutorProfile   TutorProfile?
+  auditLogs      AuditLog[]     @relation("AuditActor")
+
+  @@index([role])
+}
+
+model ParentProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName  String
+  phone     String?
+  // Coarse location only — used for timezone and payment-provider availability.
+  country   String   @default("JE")
+  createdAt DateTime @default(now())
+
+  guardianships Guardianship[]
+  bookings      Booking[]
+  payments      Payment[]
+}
+
+model StudentProfile {
+  id        String   @id @default(cuid())
+  userId    String?  @unique // nullable: a student may be enrolled before having a login
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  // First name only. A surname is not required to teach a child to code.
+  firstName String
+  yearGroup String?
+  approxAge Int?
+  createdAt DateTime @default(now())
+
+  guardianships       Guardianship[]
+  enrolments          Enrolment[]
+  bookings            Booking[]
+  attendance          Attendance[]
+  progress            ProgressRecord[]
+  feedback            TutorFeedback[]
+  achievements        StudentAchievement[]
+  learningPreference  LearningPreference?
+}
+
+model TutorProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName      String
+  headline      String?
+  bio           String?
+  qualifications String[]
+  programmingExperience String[]
+  sendTraining  String[]
+  // Safeguarding: status + date only. We never store the certificate number itself.
+  dbsStatus     String?
+  dbsCheckedAt  DateTime?
+  photoUrl      String?
+
+  sessions  Session[]
+  feedback  TutorFeedback[]
+}
+
+/// The parent <-> student link. Nothing about a student is reachable without one.
+model Guardianship {
+  id             String         @id @default(cuid())
+  parentId       String
+  parent         ParentProfile  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  relationship   String         @default("parent")
+  isPrimary      Boolean        @default(true)
+  /// Timestamped consent, not a checkbox that disappears after submission.
+  consentGivenAt DateTime?
+  createdAt      DateTime       @default(now())
+
+  @@unique([parentId, studentId])
+  @@index([studentId])
+}
+
+// ---------------------------------------------------------------------------
+// Curriculum
+// ---------------------------------------------------------------------------
+
+enum ExamBoard {
+  NONE
+  OCR
+  AQA
+}
+
+enum LessonFormat {
+  ONE_TO_ONE
+  SMALL_GROUP
+}
+
+model Programme {
+  id          String   @id @default(cuid())
+  slug        String   @unique // explorer | coder | gcse
+  name        String
+  strapline   String
+  minAge      Int
+  maxAge      Int
+  description String
+  sortOrder   Int      @default(0)
+
+  courses Course[]
+}
+
+model Course {
+  id          String    @id @default(cuid())
+  programmeId String
+  programme   Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  slug        String    @unique
+  title       String
+  summary     String
+  /// Set once OCR/AQA pathways diverge; NONE keeps a single shared course.
+  examBoard   ExamBoard @default(NONE)
+  isPublished Boolean   @default(false)
+
+  lessons    Lesson[]
+  enrolments Enrolment[]
+  sessions   Session[]
+
+  @@index([programmeId])
+}
+
+model Lesson {
+  id         String @id @default(cuid())
+  courseId   String
+  course     Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  slug       String @unique
+  title      String
+  /// One-sentence goal, shown to the student as "Today's Mission".
+  mission    String
+  sortOrder  Int    @default(0)
+
+  activities Activity[]
+
+  @@index([courseId, sortOrder])
+}
+
+/// The five steps of a lesson: Watch -> Try -> Modify -> Debug -> Create.
+enum ActivityKind {
+  WATCH
+  TRY
+  MODIFY
+  DEBUG
+  CREATE
+}
+
+model Activity {
+  id          String       @id @default(cuid())
+  lessonId    String
+  lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  kind        ActivityKind
+  title       String
+  instructions String
+  starterCode String?
+  /// Concepts this step teaches — the Code Coach uses these to ask the right question.
+  concepts    String[]
+  isOptional  Boolean      @default(false)
+  sortOrder   Int          @default(0)
+
+  progress ProgressRecord[]
+
+  @@index([lessonId, sortOrder])
+}
+
+// ---------------------------------------------------------------------------
+// Enrolment, scheduling & attendance
+// ---------------------------------------------------------------------------
+
+enum EnrolmentStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+model Enrolment {
+  id        String          @id @default(cuid())
+  studentId String
+  student   StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  format    LessonFormat
+  status    EnrolmentStatus @default(ACTIVE)
+  startedAt DateTime        @default(now())
+
+  @@unique([studentId, courseId])
+}
+
+model Session {
+  id         String       @id @default(cuid())
+  courseId   String
+  course     Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  tutorId    String
+  tutor      TutorProfile @relation(fields: [tutorId], references: [id])
+  startsAt   DateTime
+  durationMinutes Int     @default(45)
+  format     LessonFormat
+  capacity   Int          @default(6)
+  /// Denormalised for fast "spaces remaining" reads; recomputed on booking change.
+  bookedCount Int         @default(0)
+  isIntro    Boolean      @default(false)
+  priceMinor Int          @default(0)
+  currency   String       @default("GBP")
+
+  bookings   Booking[]
+  attendance Attendance[]
+
+  @@index([startsAt])
+}
+
+enum BookingType {
+  INTRO
+  SMALL_GROUP
+  ONE_TO_ONE
+}
+
+enum BookingStatus {
+  REQUESTED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model Booking {
+  id        String        @id @default(cuid())
+  sessionId String
+  session   Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  parentId  String
+  parent    ParentProfile @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  type      BookingType
+  status    BookingStatus @default(REQUESTED)
+  notes     String?
+  createdAt DateTime      @default(now())
+
+  payment Payment?
+
+  @@index([parentId])
+  @@index([sessionId])
+}
+
+enum AttendanceState {
+  PRESENT
+  LATE
+  ABSENT
+  EXCUSED
+}
+
+model Attendance {
+  id         String          @id @default(cuid())
+  sessionId  String
+  session    Session         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  state      AttendanceState
+  recordedAt DateTime        @default(now())
+
+  @@unique([sessionId, studentId])
+}
+
+// ---------------------------------------------------------------------------
+// Progress — personal, never comparative
+// ---------------------------------------------------------------------------
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model ProgressRecord {
+  id          String         @id @default(cuid())
+  studentId   String
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  activityId  String
+  activity    Activity       @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  status      ProgressStatus @default(NOT_STARTED)
+  /// Attempts are recorded to help the tutor, not to grade the child.
+  attempts    Int            @default(0)
+  lastCode    String?
+  completedAt DateTime?
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([studentId, activityId])
+  @@index([studentId])
+}
+
+model TutorFeedback {
+  id        String         @id @default(cuid())
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  tutorId   String
+  tutor     TutorProfile   @relation(fields: [tutorId], references: [id])
+  /// What went well, and one thing to practise. Kept short on purpose.
+  wentWell  String
+  practise  String?
+  createdAt DateTime       @default(now())
+
+  @@index([studentId])
+}
+
+model Achievement {
+  id          String @id @default(cuid())
+  slug        String @unique
+  title       String
+  description String
+
+  awarded StudentAchievement[]
+}
+
+model StudentAchievement {
+  id            String         @id @default(cuid())
+  studentId     String
+  student       StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement    @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  awardedAt     DateTime       @default(now())
+
+  @@unique([studentId, achievementId])
+}
+
+// ---------------------------------------------------------------------------
+// Sensitive: learning preferences (own table, narrow access, audit-logged reads)
+// ---------------------------------------------------------------------------
+
+/// Educational preferences only. There is deliberately no diagnosis, condition,
+/// medication or clinical field in this model, and there should never be one.
+model LearningPreference {
+  id                 String         @id @default(cuid())
+  studentId          String         @unique
+  student            StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  priorExperience    String?
+  languagesUsed      String[]
+  enjoys             String?
+  findsDifficult     String?
+  preferredFormat    LessonFormat?
+  preferredSessionMinutes Int?
+  /// "spoken" | "written" | "demonstration" | "combination"
+  instructionStyle   String?
+  helpsConcentration String?
+  makesLearningHard  String?
+  reasonableAdjustments String?
+  goals              String?
+  anythingElse       String?
+  updatedAt          DateTime       @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Commerce & operations
+// ---------------------------------------------------------------------------
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+  FAILED
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  bookingId   String        @unique
+  booking     Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  parentId    String
+  parent      ParentProfile @relation(fields: [parentId], references: [id])
+  amountMinor Int
+  currency    String        @default("GBP")
+  /// Provider is a string, not an enum: Jersey availability means the provider set is
+  /// configuration, not a schema migration. No card data is ever stored here.
+  provider    String        @default("manual")
+  providerRef String?
+  status      PaymentStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+}
+
+model Enquiry {
+  id           String   @id @default(cuid())
+  parentName   String
+  email        String
+  phone        String?
+  studentAge   Int?
+  yearGroup    String?
+  programme    String?
+  message      String
+  createdAt    DateTime @default(now())
+  handledAt    DateTime?
+
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  subject   String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+}
