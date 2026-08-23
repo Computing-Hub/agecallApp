@@ -28,8 +28,12 @@ that could happen to a child here, and have we removed the mechanism entirely?"
   a `FormData` parses it before anything else and returns field errors on failure.
 - **CSRF** — Server Actions are same-origin POSTs with Next's built-in origin check, plus
   `sameSite=lax` cookies. No first-party JSON API exists to be forged against.
-- **XSS** — no `dangerouslySetInnerHTML` in the codebase. All user-supplied text renders
-  through React's escaping.
+- **XSS** — no user-supplied or database-supplied value is ever rendered as markup. All
+  such text goes through React's escaping. There is exactly one `dangerouslySetInnerHTML`
+  in the codebase (`components/a11y/display-mode.tsx`), and it renders a hardcoded string
+  constant — the no-flash script that re-applies the visitor's chosen display mode before
+  paint. It interpolates nothing. A CSP `script-src` without `'unsafe-inline'` would be
+  stricter still and is a Phase 2 nonce change.
 - **Rate limiting** — `lib/rate-limit.ts`, a fixed-window counter keyed by route + identity
   hint, applied to login and public form submissions. In-process, therefore per-instance;
   a shared store (Redis/Postgres) is required before horizontal scaling. Documented, not

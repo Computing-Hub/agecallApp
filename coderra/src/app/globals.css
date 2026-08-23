@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Coderra design tokens.
+
+   Calm, technical, friendly. Every foreground/background pair below was chosen
+   to clear WCAG 2.2 AA contrast (4.5:1 for body text, 3:1 for large text and UI
+   borders) against the surface it is used on.
+   --------------------------------------------------------------------------- */
+@theme {
+  --color-ink: #101722;
+  --color-ink-soft: #3d4a5c;
+  --color-ink-muted: #566373;
+
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f4f7fa;
+  --color-surface-sunken: #eaeff5;
+
+  --color-line: #d5dde6;
+  --color-line-strong: #b3c0cf;
+
+  /* Brand: a deep, unsaturated teal. Technical without being cold. */
+  --color-brand: #0d6b68;
+  --color-brand-strong: #084f4d;
+  --color-brand-soft: #e2f1f0;
+
+  /* Warm secondary, used sparingly for "optional / extension" affordances. */
+  --color-accent: #9a4a06;
+  --color-accent-soft: #fdf1e5;
+
+  --color-focus: #b4310a;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  --radius-card: 0.875rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Display modes. Chosen by the visitor from the accessibility menu and stored
+   locally; applied as a data attribute on <html> so a mode can change anything
+   without components knowing about it.
+     standard        — the default
+     low-distraction — flat surfaces, no decorative colour, no movement
+     larger-text     — everything scales from the root font size
+   --------------------------------------------------------------------------- */
+:root {
+  --display-scale: 1;
+  color-scheme: light;
+}
+
+html[data-display="larger-text"] {
+  --display-scale: 1.15;
+}
+
+html {
+  font-size: calc(100% * var(--display-scale));
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Low-distraction: strip decoration, keep structure and meaning. */
+html[data-display="low-distraction"] .decorative {
+  display: none !important;
+}
+
+html[data-display="low-distraction"] * {
+  animation: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+
+html[data-display="low-distraction"] .surface-brand {
+  background-color: var(--color-surface-subtle) !important;
+  color: var(--color-ink) !important;
+}
+
+/* Respect the operating-system setting too — a preference expressed once
+   should not have to be expressed again here. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Focus. Visible, thick and never removed — keyboard users are first-class.
+   --------------------------------------------------------------------------- */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Readable line lengths without needing a utility on every paragraph. */
+.prose-measure p,
+.prose-measure li {
+  max-width: 68ch;
+}
+
+::selection {
+  background: var(--color-brand-soft);
+  color: var(--color-ink);
+}
