@@ -67,8 +67,8 @@ export default function HomePage() {
               </ButtonLink>
             </div>
             <p className="mt-5 text-ink-muted">
-              The introductory session is {intro ? formatPrice(intro.amountMinor) : 'free'},
-              lasts {intro?.durationMinutes ?? 30} minutes, and commits you to nothing.
+              The introductory session is free, lasts {intro?.durationMinutes ?? 30}{' '}
+              minutes, and commits you to nothing.
             </p>
           </div>
 

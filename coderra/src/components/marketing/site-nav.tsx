@@ -50,7 +50,7 @@ export function SiteNav() {
           </span>
         </Link>
 
-        <nav aria-label="Main" className="ml-auto hidden lg:block">
+        <nav aria-label="Main" className="ml-auto hidden xl:block">
           <ul className="flex items-center gap-1">
             {LINKS.map((link) => {
               const active = pathname.startsWith(link.href)
@@ -59,7 +59,7 @@ export function SiteNav() {
                   <Link
                     href={link.href}
                     aria-current={active ? 'page' : undefined}
-                    className={`inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-[15px] font-semibold ${
+                    className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 text-[15px] font-semibold ${
                       active
                         ? 'bg-brand-soft text-brand-strong'
                         : 'text-ink-soft hover:bg-surface-subtle hover:text-ink'
@@ -73,13 +73,13 @@ export function SiteNav() {
           </ul>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 lg:ml-0">
-          <div className="hidden sm:block">
+        <div className="ml-auto flex items-center gap-2 xl:ml-0">
+          <div className="hidden md:block">
             <DisplayModeMenu />
           </div>
           <Link
             href="/login"
-            className="hidden min-h-11 items-center rounded-xl px-3 py-2 text-[15px] font-semibold text-ink-soft hover:bg-surface-subtle sm:inline-flex"
+            className="hidden min-h-11 items-center rounded-xl px-3 py-2 text-[15px] font-semibold text-ink-soft hover:bg-surface-subtle md:inline-flex"
           >
             Sign in
           </Link>
@@ -94,7 +94,7 @@ export function SiteNav() {
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="mobile-nav"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border-2 border-line lg:hidden"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border-2 border-line xl:hidden"
           >
             <span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
             <span aria-hidden="true" className="text-xl font-bold">
@@ -108,7 +108,7 @@ export function SiteNav() {
         <nav
           id="mobile-nav"
           aria-label="Main"
-          className="border-t border-line bg-surface lg:hidden"
+          className="border-t border-line bg-surface xl:hidden"
         >
           <ul className="mx-auto w-full max-w-6xl px-5 py-3 sm:px-8">
             {[...LINKS, { href: '/login', label: 'Sign in' }].map((link) => (
@@ -121,7 +121,7 @@ export function SiteNav() {
                 </Link>
               </li>
             ))}
-            <li className="pt-4 sm:hidden">
+            <li className="pt-4 md:hidden">
               <DisplayModeMenu />
             </li>
           </ul>
