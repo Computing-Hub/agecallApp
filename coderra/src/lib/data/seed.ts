@@ -318,8 +318,9 @@ export async function buildSeed(): Promise<SeedData> {
     },
   ]
 
-  // Alex has finished the first two steps of the current lesson — which is what
-  // makes the dashboard read "Step 2 of 5" out of the box.
+  // Alex has finished the Watch step and started the Try step, so the dashboard
+  // opens on "Step 2 of 5" — the state worth seeing, because it exercises both the
+  // completed and the in-progress rendering.
   const progress: ProgressRecord[] = [
     {
       id: 'progress-1',
@@ -335,10 +336,10 @@ export async function buildSeed(): Promise<SeedData> {
       id: 'progress-2',
       studentId: 'student-alex',
       activityId: 'activity-decisions-2',
-      status: 'COMPLETED',
-      attempts: 2,
+      status: 'IN_PROGRESS',
+      attempts: 1,
       lastCode: null,
-      completedAt: relativeDay(-2, 17, 30),
+      completedAt: null,
       updatedAt: relativeDay(-2, 17, 30),
     },
   ]
