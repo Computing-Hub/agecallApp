@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { AlertTriangle } from 'lucide-react';
-import { Contact, AppSettings, PwaInstallPromptEvent } from './types';
-import { INITIAL_CONTACTS, DEFAULT_SETTINGS } from './data/defaultContacts';
+import { AlertTriangle, Brain } from 'lucide-react';
+import { Contact, AppSettings, PwaInstallPromptEvent, SudokuProgress } from './types';
+import { INITIAL_CONTACTS, DEFAULT_SETTINGS, DEFAULT_SUDOKU_PROGRESS } from './data/defaultContacts';
 import { Header } from './components/Header';
 import { ContactCard } from './components/ContactCard';
 import { CallConfirmationModal } from './components/CallConfirmationModal';
 import { CaregiverSettingsModal } from './components/CaregiverSettingsModal';
 import { InstallPwaBanner } from './components/InstallPwaBanner';
 import { EmergencyQuickBar } from './components/EmergencyQuickBar';
+import { SudokuGame } from './components/SudokuGame';
 import { triggerCall, speakText, playTapSound, vibrateDevice, isEmergencyContact } from './utils/whatsapp';
 import { writeJson, readJsonMerged } from './utils/storage';
 
@@ -29,6 +30,12 @@ export default function App() {
     readJsonMerged('agecall_settings', DEFAULT_SETTINGS)
   );
 
+  // Sudoku teaching-game progress: unlocked levels, best times, and any unfinished puzzle.
+  // Only the persistent part lives here — the game's in-play state stays inside SudokuGame.
+  const [sudokuProgress, setSudokuProgress] = useState<SudokuProgress>(() =>
+    readJsonMerged('agecall_sudoku', DEFAULT_SUDOKU_PROGRESS)
+  );
+
   // Surfaced when persistence fails — losing a caregiver's setup silently is worse than a warning.
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -40,6 +47,9 @@ export default function App() {
 
   // Caregiver Settings Modal Open State
   const [isCaregiverOpen, setIsCaregiverOpen] = useState<boolean>(false);
+
+  // Sudoku Game Open State
+  const [isGameOpen, setIsGameOpen] = useState<boolean>(false);
 
   // PWA Install Event State
   const [deferredPrompt, setDeferredPrompt] = useState<PwaInstallPromptEvent | null>(null);
@@ -63,6 +73,14 @@ export default function App() {
       setSaveError(result.message);
     }
   }, [settings]);
+
+  // Save Sudoku Progress to LocalStorage
+  useEffect(() => {
+    const result = writeJson('agecall_sudoku', sudokuProgress);
+    if (!result.ok) {
+      setSaveError(result.message);
+    }
+  }, [sudokuProgress]);
 
   // Keep "Called 10m ago" honest. Nothing else re-renders the card grid on a timer, so the
   // relative timestamps would otherwise sit frozen at whatever they said when last painted.
@@ -100,6 +118,11 @@ export default function App() {
   // Update Settings Helper
   const handleUpdateSettings = (newSettings: Partial<AppSettings>) => {
     setSettings(prev => ({ ...prev, ...newSettings }));
+  };
+
+  // Sudoku Progress Helper — same patch-merge contract as handleUpdateSettings
+  const handleUpdateSudokuProgress = (patch: Partial<SudokuProgress>) => {
+    setSudokuProgress(prev => ({ ...prev, ...patch }));
   };
 
   // PWA Install Action
@@ -154,6 +177,8 @@ export default function App() {
 
   const isDark = settings.colorTheme === 'high-contrast-dark';
   const emergencyContact = contacts.find(isEmergencyContact);
+  // Absent counts as on, so installs that predate the setting still get the game.
+  const brainGamesEnabled = settings.brainGamesEnabled !== false;
 
   return (
     <div className={`min-h-screen flex flex-col transition-colors duration-300 ${
@@ -241,6 +266,31 @@ export default function App() {
           </div>
         )}
 
+        {/* Sudoku teaching game. Coloured indigo rather than green so it never reads as a
+            call button. */}
+        {brainGamesEnabled && (
+          <button
+            onClick={() => setIsGameOpen(true)}
+            className={`w-full flex items-center gap-4 p-5 rounded-3xl border-4 shadow-lg text-left active:scale-[0.98] transition-transform ${
+              isDark
+                ? 'bg-indigo-950/70 border-indigo-700 text-indigo-100 hover:bg-indigo-900/70'
+                : 'bg-indigo-50 border-indigo-300 text-indigo-950 hover:bg-indigo-100'
+            }`}
+          >
+            <span className="w-16 h-16 shrink-0 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
+              <Brain className="w-9 h-9" />
+            </span>
+            <span className="flex-1">
+              <span className="block font-black text-xl sm:text-2xl leading-tight">
+                Learn Sudoku
+              </span>
+              <span className="block font-bold text-sm sm:text-base opacity-80">
+                A puzzle that teaches you as you play, one step at a time.
+              </span>
+            </span>
+          </button>
+        )}
+
       </main>
 
       {/* Emergency Quick Bar at Bottom */}
@@ -259,6 +309,16 @@ export default function App() {
         onClose={() => setSelectedContact(null)}
         onConfirm={handleConfirmCall}
       />
+
+      {/* Sudoku Teaching Game (full screen) */}
+      {isGameOpen && brainGamesEnabled && (
+        <SudokuGame
+          settings={settings}
+          progress={sudokuProgress}
+          onUpdateProgress={handleUpdateSudokuProgress}
+          onClose={() => setIsGameOpen(false)}
+        />
+      )}
 
       {/* Family / Caregiver Settings Modal */}
       <CaregiverSettingsModal

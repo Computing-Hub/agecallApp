@@ -5,7 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 AgeCall — an accessibility-first PWA that turns a phone/tablet into a one-tap WhatsApp and
-emergency-call launcher for elderly users. React 19 + TypeScript + Vite + Tailwind v4.
+emergency-call launcher for elderly users, plus a Sudoku game that teaches the puzzle from
+scratch. React 19 + TypeScript + Vite + Tailwind v4.
 
 **It must stay a backend-free static site.** The deployment targets are GitHub Pages and
 Cloudflare Pages, and it is installed on a relative's device, so it has to work offline from a
@@ -59,12 +60,13 @@ This directory is **not** its own git repo — it sits untracked inside the pare
 
 ## Architecture
 
-All state lives in `src/App.tsx`; every other file is presentational or a pure helper.
-`src/main.tsx` wraps `<App/>` in `ErrorBoundary` and calls `registerSW`.
+All *persistent* state lives in `src/App.tsx`; every other file is presentational, a pure
+helper, or (only `SudokuGame`) owns transient in-play state of its own. `src/main.tsx` wraps
+`<App/>` in `ErrorBoundary` and calls `registerSW`.
 
-- **Two pieces of state, both localStorage-backed** via lazy `useState` initializers plus a
-  `useEffect` writer: `contacts` (key `agecall_contacts`) and `settings` (key
-  `agecall_settings`). Defaults come from `src/data/defaultContacts.ts`. Reads and writes go
+- **Three pieces of state, all localStorage-backed** via lazy `useState` initializers plus a
+  `useEffect` writer: `contacts` (key `agecall_contacts`), `settings` (key
+  `agecall_settings`) and `sudokuProgress` (key `agecall_sudoku`). Defaults come from `src/data/defaultContacts.ts`. Reads and writes go
   through `src/utils/storage.ts`: `readJsonMerged` spreads saved settings over
   `DEFAULT_SETTINGS` so config written by an older build picks up newly-added fields, and
   `writeJson` returns a typed success/failure result. There is no explicit schema version, so
@@ -108,7 +110,7 @@ All state lives in `src/App.tsx`; every other file is presentational or a pure h
   should never face a "reload?" prompt. **There is no `public/sw.js` or
   `public/manifest.webmanifest`; do not recreate them.** Bundled JPEGs are excluded from the
   precache (`globPatterns` omits `jpg`) and runtime-cached instead, keeping the install-time
-  payload around 325KB. `InstallPwaBanner` and `Header` drive the `beforeinstallprompt` flow
+  payload around 390KB. `InstallPwaBanner` and `Header` drive the `beforeinstallprompt` flow
   that `App.tsx` captures into `deferredPrompt`.
 - **`ErrorBoundary`** renders a huge Restart button plus a direct `tel:` link, reading the
   emergency number straight out of localStorage rather than React state — state is precisely
@@ -117,7 +119,48 @@ All state lives in `src/App.tsx`; every other file is presentational or a pure h
 `onUpdateSettings` has **one** contract everywhere: `(patch: Partial<AppSettings>) => void`,
 merged into previous state by `App#handleUpdateSettings`. Both `Header` and
 `CaregiverSettingsModal` use it. (These used to differ — the modal received raw `setSettings`,
-so a partial passed to it wiped unrelated settings.)
+so a partial passed to it wiped unrelated settings.) `onUpdateProgress` on `SudokuGame`
+follows the same contract.
+
+## The Sudoku teaching game
+
+A second, self-contained feature reached from a button on the home screen, hidden when
+`settings.brainGamesEnabled === false` (absent counts as on). It shares the app's storage
+plumbing, feedback helpers and accessibility conventions and nothing else — no calling code
+depends on it.
+
+- **`src/utils/sudoku.ts` is the whole engine and has no React in it.** It is size-agnostic:
+  a shape is a box height and box width, so 4x4, 6x6 and 9x9 run through one code path.
+  Digits and candidate sets are bitmasks internally; everything public speaks in plain
+  numbers.
+- **Every solving step carries its own explanation.** `findNextStep` returns a `SudokuStep`
+  with `title`, `lookHere`, a `because[]` reasoning chain and the cells that back it up —
+  the hint UI renders that, it never composes its own wording. Add a technique by writing a
+  finder that returns a fully-worded step, then listing it in `findPlacement` or
+  `findElimination`. Techniques are ordered **easiest to explain first**, so a hint always
+  teaches the simplest idea that works; keep new ones in that order rather than appending.
+- **Eliminations travel with the placement that needed them** in `step.prerequisites`,
+  because a hint that skipped them would be an assertion rather than an argument. This is
+  also why `findNextStep` loops internally instead of returning an elimination on its own —
+  the grid is unchanged by an elimination, so returning one would repeat forever.
+- **Generated puzzles are guaranteed solvable by the techniques their level has taught**
+  (`isSolvableWith` gates every removal during the dig). Uniqueness is not checked
+  separately and must not be re-added: every step the solver takes is forced, so a position
+  it can finish has exactly one solution. `options.requires` additionally digs and discards
+  whole puzzles until it finds one that genuinely *needs* the level's new technique — a
+  level advertising locked pairs where they never arise teaches nothing. That retry is
+  bounded by attempt count *and* wall clock, which makes generation depend on the clock as
+  well as the seed: **save the board to resume a game, never the seed.**
+- **`analyseCell` is the other half of the teaching**, and it is not the hint button: for one
+  square it reports every digit with a verdict and the peer responsible. The number pad
+  renders it under each button ("fits" / "in row 3"), so the reasoning is present at the
+  moment of choosing rather than only on request.
+- **Levels are a teaching order, not a difficulty curve** (`src/data/sudokuLevels.ts`). Each
+  adds exactly one idea. The 4x4 and 6x6 levels exist because the rule is learnable in a
+  minute at that size; don't "upgrade" them to 9x9.
+- `SudokuGame` owns the in-play state (grid, selection, hint stage) and reports only progress
+  upward. Generation is deferred behind a `setTimeout` so the "Setting up your puzzle…" card
+  paints first — on the two hardest levels it can run for a second or so.
 
 ## Styling conventions
 
@@ -140,6 +183,11 @@ interactive element back inside it; the "CALL X" bar is `aria-hidden` decoration
 
 `AppSettings['colorTheme']` declares `'high-contrast-light'`, but nothing reads it — the
 `Header` toggle only flips between `'standard'` and `'high-contrast-dark'`.
+
+Build conditional classes as one exclusive choice, not by appending an "active" class to a
+base string: two Tailwind background utilities of equal specificity are settled by stylesheet
+order, not by which came last in the string. `SudokuGame#secondaryButton` shows the pattern —
+appending `bg-emerald-600` to a base carrying `bg-slate-100` silently lost in light mode.
 
 ## Known rough edges
 

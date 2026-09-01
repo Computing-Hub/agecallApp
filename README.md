@@ -6,6 +6,8 @@ simplified, extra-large WhatsApp and emergency call launcher for an elderly fami
 Tap a photo, confirm, and WhatsApp opens on the right person. A PIN-protected caregiver
 portal handles setup so the person using the device never sees a settings screen.
 
+- **A Sudoku game that teaches.** Six levels, each introducing one way of reasoning, with
+  hints that give the argument before they give the number.
 - **No backend.** Contacts and preferences live in the browser's own storage.
 - **Installable and offline-capable.** Add to Home Screen and it behaves like a native app.
 - **Deployable to any static host** — GitHub Pages, Cloudflare Pages, Netlify.
@@ -72,6 +74,28 @@ is required. For a subpath, build with `VITE_BASE=/that/path/`.
 
 Contact photos are downscaled before being saved, because browser storage is limited to a few
 megabytes and full-resolution camera photos would exhaust it.
+
+## Learn Sudoku
+
+The home screen carries a second feature: a Sudoku game built for someone who has never
+played one. It can be switched off in **Family Setup** if the device should show nothing but
+the calling cards.
+
+Six levels introduce one idea each, and a level only ever generates puzzles solvable with the
+techniques taught so far — so the player is never stuck needing something nobody has shown
+them. Levels 1 and 2 use 4x4 and 6x6 grids, which teach the rule in a minute where a full
+9x9 does not; levels 5 and 6 additionally guarantee that their new technique is genuinely
+*needed*, not merely allowed.
+
+The hint button is the point of the thing. It works in three steps — where to look, then
+which square, then why the number must be what it is — so the player can stop as soon as they
+can see it themselves. When a step depends on an earlier deduction, that deduction is shown
+first, so the explanation is a complete chain rather than an assertion. Separately, with
+**What fits?** on, every button on the number pad reports whether that number can go in the
+selected square, and if not, which row, column or box already contains it.
+
+Progress, best times and any unfinished puzzle are saved in the browser alongside the
+contacts.
 
 ## Notes
 

@@ -1,4 +1,4 @@
-import { Contact, AppSettings } from '../types';
+import { Contact, AppSettings, SudokuProgress } from '../types';
 
 import daughterImg from '../assets/images/daughter_portrait_1786134445370.jpg';
 import sonImg from '../assets/images/son_portrait_1786134457551.jpg';
@@ -65,5 +65,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   vibrationFeedback: true,
   fontSize: 'large',
   colorTheme: 'standard',
-  pinCode: ''
+  pinCode: '',
+  brainGamesEnabled: true
+};
+
+export const DEFAULT_SUDOKU_PROGRESS: SudokuProgress = {
+  unlockedLevel: 1,
+  records: {}
 };

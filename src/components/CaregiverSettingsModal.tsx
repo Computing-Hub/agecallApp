@@ -747,6 +747,24 @@ export const CaregiverSettingsModal: React.FC<CaregiverSettingsModalProps> = ({
                 />
               </div>
 
+              {/* Sudoku teaching game */}
+              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 flex items-center justify-between gap-4">
+                <div>
+                  <h4 className="font-extrabold text-base text-slate-900 dark:text-slate-100">
+                    Learn Sudoku Game
+                  </h4>
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    Shows the Sudoku puzzle button on the home screen. Turn off to leave nothing but the calling cards.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.brainGamesEnabled !== false}
+                  onChange={(e) => onUpdateSettings({ brainGamesEnabled: e.target.checked })}
+                  className="w-6 h-6 rounded accent-emerald-600 cursor-pointer"
+                />
+              </div>
+
               {/* Caregiver PIN protection */}
               <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 space-y-2">
                 <div className="flex items-center gap-2">
